@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>СРМ «Торги» — лоты, задачи, финансы</title>
+<style>
+:root{
+  --bg:#f4f6fa; --card:#ffffff; --line:#e3e8f0; --text:#1c2333; --muted:#6b7688;
+  --accent:#2563eb; --accent-2:#1d4ed8; --green:#15803d; --red:#dc2626; --orange:#d97706;
+  --radius:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:15px}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;position:sticky;top:0;z-index:10}
+header h1{font-size:18px;margin:0}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{border:1px solid var(--line);background:transparent;border-radius:8px;padding:7px 14px;cursor:pointer;font-size:14px;color:var(--text)}
+nav button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+main{max-width:1200px;margin:0 auto;padding:20px}
+.hidden{display:none!important}
+h2{font-size:20px;margin:6px 0 14px}
+.muted{color:var(--muted)}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.stat .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.stat .value{font-size:22px;font-weight:700;margin-top:4px}
+.stat .value.green{color:var(--green)} .stat .value.red{color:var(--red)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+.panel h3{margin:0 0 10px;font-size:15px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text)}
+input:focus,select:focus,textarea:focus{outline:2px solid #bfdbfe;border-color:var(--accent)}
+button.primary{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:9px 16px;cursor:pointer;font-size:14px}
+button.primary:hover{background:var(--accent-2)}
+button.ghost{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;font-size:13px}
+button.danger{background:#fff;border:1px solid #fecaca;color:var(--red);border-radius:8px;padding:8px 12px;cursor:pointer;font-size:13px}
+button.small{padding:4px 8px;font-size:12px}
+.lot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.lot-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:8px}
+.lot-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.lot-num{font-weight:700;font-size:16px}
+.lot-title{font-size:14px;line-height:1.35}
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap}
+.b-watch{background:#e0e7ff;color:#3730a3}.b-dep{background:#fef3c7;color:#92400e}
+.b-app{background:#cffafe;color:#155e75}.b-bid{background:#dcfce7;color:#166534}
+.b-won{background:#a7f3d0;color:#065f46}.b-work{background:#fde68a;color:#78350f}
+.b-sold{background:#bbf7d0;color:#14532d}.b-lost{background:#fee2e2;color:#991b1b}
+.b-cancel{background:#e5e7eb;color:#374151}
+.cat{background:#f1f5f9;color:#334155}
+.kv{display:flex;justify-content:space-between;font-size:13px;border-bottom:1px dashed var(--line);padding:3px 0}
+.kv:last-of-type{border-bottom:none}
+.kv .k{color:var(--muted)}
+.deadline-soon{color:var(--red);font-weight:700}
+.deadline-week{color:var(--orange);font-weight:600}
+.lot-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;padding:8px;border-bottom:2px solid var(--line);font-size:12px;color:var(--muted);text-transform:uppercase}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.overdue td{background:#fef2f2}
+dialog{border:none;border-radius:14px;padding:0;max-width:760px;width:94%;max-height:92vh;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(15,23,42,.45)}
+.dlg-head{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.dlg-head h3{margin:0;font-size:17px}
+.dlg-body{padding:16px 20px;max-height:64vh;overflow:auto}
+.dlg-foot{padding:12px 20px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end}
+.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.form-grid .full{grid-column:1/-1}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%}
+textarea{resize:vertical;min-height:60px}
+.subsec{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:14px}
+.subsec h4{margin:0 0 8px;font-size:14px}
+.chiprow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.chiprow button{background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3;border-radius:20px;padding:3px 10px;font-size:12px;cursor:pointer}
+.cost-row,.task-row{display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+.cost-row input,.task-row input{flex:1;min-width:80px}
+.sumline{font-weight:700;margin-top:8px}
+.empty{color:var(--muted);padding:26px;text-align:center;border:1px dashed var(--line);border-radius:var(--radius)}
+@media print{header nav,button{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>📌 СРМ «Торги»</h1>
+  <nav>
+    <button data-tab="dash" class="active">Дашборд</button>
+    <button data-tab="lots">Лоты</button>
+    <button data-tab="tasks">Задачи</button>
+    <button data-tab="parties">Контакты</button>
+    <button data-tab="settings">Данные</button>
+  </nav>
+  <button class="primary" onclick="openLotEditor(null)">+ Новый лот</button>
+</header>
+
+<main>
+  <section id="tab-dash">
+    <h2>Дашборд</h2>
+    <div class="stat-grid" id="stats"></div>
+    <div class="panel"><h3>⏰ Ближайшие дедлайны (14 дней)</h3><div id="upcoming"></div></div>
+    <div class="panel"><h3>🔥 Просроченные задачи</h3><div id="overdue"></div></div>
+    <div class="panel"><h3>💰 Финансовая сводка по проданным лотам</h3><div id="soldTable"></div></div>
+  </section>
+
+  <section id="tab-lots" class="hidden">
+    <h2>Лоты</h2>
+    <div class="filters">
+      <input id="fQ" placeholder="Поиск: номер, предмет, должник…" style="flex:1;min-width:200px" oninput="onFilter()">
+      <select id="fStatus" onchange="onFilter()"><option value="">Все статусы</option></select>
+      <select id="fCat" onchange="onFilter()"><option value="">Все категории</option></select>
+      <select id="fSort" onchange="onFilter()">
+        <option value="deadline">Сортировка: по дате заявок</option>
+        <option value="price">по цене</option>
+        <option value="invest">по вложениям</option>
+        <option value="status">по статусу</option>
+      </select>
+    </div>
+    <div id="lotsView"></div>
+  </section>
+
+  <section id="tab-tasks" class="hidden">
+    <h2>Задачи и напоминания</h2>
+    <div class="panel">
+      <div class="filters" style="margin:0">
+        <input type="date" id="tDate">
+        <input id="tText" placeholder="Что сделать?" style="flex:1;min-width:180px" onkeydown="if(event.key==='Enter')addTask()">
+        <select id="tLot"><option value="">— без привязки к лоту —</option></select>
+        <button class="primary" onclick="addTask()">Добавить</button>
+      </div>
+    </div>
+    <div class="panel" id="tasksView"></div>
+  </section>
+
+  <section id="tab-parties" class="hidden">
+    <h2>Контакты</h2>
+    <div class="panel">
+      <div class="filters" style="margin:0">
+        <input id="pName" placeholder="Имя / организация" style="flex:1;min-width:160px">
+        <select id="pType"><option>Должник</option><option>Организатор торгов</option><option>Покупатель</option><option>Прочее</option></select>
+        <input id="pPhone" placeholder="Телефон" style="min-width:140px">
+        <input id="pEmail" placeholder="E-mail" style="min-width:150px">
+        <input id="pNote" placeholder="Заметка" style="flex:1;min-width:140px">
+        <button class="primary" id="pSaveBtn" onclick="saveParty()">Добавить</button>
+      </div>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">Чтобы отредактировать контакт — нажмите на строку, измените поля и нажмите «Добавить» (кнопка сохранит изменения).</p>
+    </div>
+    <div class="panel" id="partiesView"></div>
+  </section>
+
+  <section id="tab-settings" class="hidden">
+    <h2>Данные</h2>
+    <div class="panel">
+      <h3>Резервные копии</h3>
+      <p class="muted">Все данные хранятся только в вашем браузере (localStorage). Регулярно скачивайте резервную копию.</p>
+      <button class="primary" onclick="exportData()">⬇ Скачать копию (JSON)</button>
+      <label class="ghost" style="display:inline-block;border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;margin-left:8px">⬆ Загрузить копию<input type="file" accept=".json" style="display:none" onchange="importData(this)"></label>
+    </div>
+    <div class="panel">
+      <h3>Демо-данные и очистка</h3>
+      <button class="ghost" onclick="loadDemo()">Загрузить примеры лотов</button>
+      <button class="danger" onclick="wipeAll()">Удалить все данные</button>
+    </div>
+    <div class="panel">
+      <h3>Как работать с приложением</h3>
+      <ul style="line-height:1.7;margin:0;padding-left:20px">
+        <li>Создайте лот, укажите площадку, начальную цену, задаток и дату окончания приёма заявок.</li>
+        <li>Ведите статус воронки: Присматриваюсь → Задаток → Заявка → Участвую → Выигран → В работе → Продано.</li>
+        <li>Все расходы (задаток, покупка, хранение, ремонт, юристы) добавляйте в блок «Расходы» — приложение считает вложения и прибыль.</li>
+        <li>Ставьте задачи с датами — просроченные и ближайшие дедлайны видны на дашборде.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<dialog id="lotDialog">
+  <div class="dlg-head"><h3 id="dlgTitle">Новый лот</h3><button class="ghost" onclick="closeLotEditor()">✕</button></div>
+  <div class="dlg-body">
+    <input type="hidden" id="eId">
+    <div class="form-grid">
+      <div class="field"><label>Номер лота</label><input id="eNum" placeholder="например, 2405/БК-0123"></div>
+      <div class="field"><label>Площадка</label><input id="ePlatform" list="platforms" placeholder="Сбербанк-АСТ…">
+        <datalist id="platforms"><option>torgi.gov.ru</option><option>ФССП (r-fssp.ru)</option><option>Сбербанк-АСТ</option><option>РТС-тендер</option><option>Аукцион.Центр</option><option>Российский аукцион</option><option>ЕЭТП</option><option>Центр реализации</option></datalist>
+      </div>
+      <div class="field"><label>Организатор / должник</label><input id="eOrg"></div>
+      <div class="field"><label>Категория</label><select id="eCat"></select></div>
+      <div class="field full"><label>Предмет (что покупаем)</label><textarea id="eTitle" placeholder="Например: premises 320 м², Липецкая обл…"></textarea></div>
+      <div class="field"><label>Начальная цена, ₽</label><input id="ePrice" type="number" step="any"></div>
+      <div class="field"><label>Шаг аукциона, ₽</label><input id="eStep" type="number" step="any"></div>
+      <div class="field"><label>Задаток, ₽</label><input id="eDeposit" type="number" step="any"></div>
+      <div class="field"><label>Моя ставка, ₽</label><input id="eBid" type="number" step="any"></div>
+      <div class="field"><label>Окончание приёма заявок</label><input id="eDeadline" type="date"></div>
+      <div class="field"><label>Дата торгов</label><input id="eAuction" type="date"></div>
+      <div class="field"><label>Статус</label><select id="eStatus"></select></div>
+      <div class="field"><label>Продано за, ₽</label><input id="eSale" type="number" step="any"></div>
+      <div class="field full"><label>Ссылка на лот</label><input id="eUrl" placeholder="https://…"></div>
+      <div class="field full"><label>Контакт (имя, телефон)</label><input id="eContact"></div>
+      <div class="field full"><label>Заметки</label><textarea id="eNotes"></textarea></div>
+    </div>
+
+    <div class="subsec">
+      <h4>Расходы</h4>
+      <div class="chiprow">
+        <button onclick="quickCost('Задаток')">+ Задаток</button>
+        <button onclick="quickCost('Покупка')">+ Покупка</button>
+        <button onclick="quickCost('Хранение')">+ Хранение</button>
+        <button onclick="quickCost('Ремонт')">+ Ремонт</button>
+        <button onclick="quickCost('Юруслуги')">+ Юруслуги</button>
+        <button onclick="quickCost('Прочее')">+ Прочее</button>
+      </div>
+      <div id="costList"></div>
+      <div class="sumline">Вложено: <span id="investedSum">0 ₽</span></div>
+    </div>
+
+    <div class="subsec">
+      <h4>Задачи по лоту</h4>
+      <div class="task-row">
+        <input type="date" id="lotTaskDate">
+        <input id="lotTaskText" placeholder="Что сделать?" onkeydown="if(event.key==='Enter')addLotTask()">
+        <button class="ghost" onclick="addLotTask()">+</button>
+      </div>
+      <div id="lotTaskList"></div>
+    </div>
+  </div>
+  <div class="dlg-foot">
+    <button class="danger" id="dlgDelete" onclick="deleteLotFromDialog()">Удалить лот</button>
+    <button class="ghost" onclick="closeLotEditor()">Отмена</button>
+    <button class="primary" onclick="saveLot()">Сохранить</button>
+  </div>
+</dialog>
+
+<script id="app-script">
+"use strict";
+const LS_KEY = "torgi_crm_v1";
+const STATUSES = ["Присматриваюсь","Задаток вносится","Заявка подана","Участвую","Выигран","В работе","Продано","Проигран","Отменён"];
+const CATS = ["Недвижимость","Автотранспорт","Спецтехника","Оборудование","Сырьё и материалы","Имущественный комплекс","Прочее"];
+const STATUS_CLS = {"Присматриваюсь":"b-watch","Задаток вносится":"b-dep","Заявка подана":"b-app","Участвую":"b-bid","Выигран":"b-won","В работе":"b-work","Продано":"b-sold","Проигран":"b-lost","Отменён":"b-cancel"};
+
+let state = {lots:[], tasks:[], counterparties:[]};
+let lotFilter = {q:"", status:"", cat:"", sort:"deadline"};
+let editingPartyId = null;
+
+function uid(){ return (crypto.randomUUID ? crypto.randomUUID() : "id" + Date.now() + Math.random().toString(16).slice(2)); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function fmtMoney(n){ if(n==null||n===""||isNaN(+n)) return "—"; return new Intl.NumberFormat("ru-RU",{maximumFractionDigits:0}).format(+n) + " ₽"; }
+function todayStr(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function fmtDate(d){ if(!d) return "—"; const [y,m,dd]=d.split("-"); return dd+"."+m+"."+y; }
+function daysLeft(d){ if(!d) return null; const t=new Date(todayStr()+"T00:00:00"); const x=new Date(d+"T00:00:00"); return Math.round((x-t)/86400000); }
+function dlClass(d){ const n=daysLeft(d); if(n===null) return ""; if(n<0) return "deadline-soon"; if(n<=3) return "deadline-soon"; if(n<=7) return "deadline-week"; return ""; }
+
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+function load(){
+  try{ const raw = localStorage.getItem(LS_KEY); state = raw ? JSON.parse(raw) : {lots:[],tasks:[],counterparties:[]}; }
+  catch(e){ state = {lots:[],tasks:[],counterparties:[]}; }
+  if(!state.lots) state.lots=[]; if(!state.tasks) state.tasks=[]; if(!state.counterparties) state.counterparties=[];
+}
+function lotById(id){ return state.lots.find(l=>l.id===id); }
+function invested(lot){ return (lot.costs||[]).reduce((s,c)=>s+(+c.amount||0),0); }
+function profit(lot){ return (lot.status==="Продано" && lot.salePrice) ? (+lot.salePrice) - invested(lot) : null; }
+
+/* ---------- навигация ---------- */
+function showTab(name){
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active", b.dataset.tab===name));
+  ["dash","lots","tasks","parties","settings"].forEach(t=>{
+    document.getElementById("tab-"+t).classList.toggle("hidden", t!==name);
+  });
+  renderAll();
+}
+document.querySelectorAll("nav button").forEach(b=> b.addEventListener("click", ()=>showTab(b.dataset.tab)));
+
+/* ---------- рендер ---------- */
+function renderAll(){ renderStats(); renderUpcoming(); renderOverdue(); renderSoldTable(); renderLots(); renderTasksTab(); renderParties(); renderTaskLotOptions(); }
+
+function renderStats(){
+  const active = state.lots.filter(l=>!["Продано","Проигран","Отменён"].includes(l.status)).length;
+  const inwork = state.lots.filter(l=>["Выигран","В работе"].includes(l.status)).length;
+  const sold = state.lots.filter(l=>l.status==="Продано");
+  const investedAll = state.lots.reduce((s,l)=>s+invested(l),0);
+  const totalProfit = sold.reduce((s,l)=>s+(profit(l)||0),0);
+  const overdue = state.tasks.filter(t=>!t.done && t.date && t.date<todayStr()).length;
+  const cards = [
+    ["Активных лотов", active, ""],
+    ["В работе / продано", inwork, ""],
+    ["Вложено всего", fmtMoney(investedAll), ""],
+    ["Прибыль (продано)", fmtMoney(totalProfit), totalProfit>0?"green":(totalProfit<0?"red":"")],
+    ["Просрочено задач", overdue, overdue?"red":""],
+  ];
+  document.getElementById("stats").innerHTML = cards.map(c=>
+    `<div class="stat"><div class="label">${esc(c[0])}</div><div class="value ${c[2]}">${esc(c[1])}</div></div>`).join("");
+}
+
+function renderUpcoming(){
+  const soon=[];
+  state.lots.forEach(l=>{
+    if(l.deadline){ const n=daysLeft(l.deadline); if(n!==null&&n>=0&&n<=14) soon.push({date:l.deadline,n,what:"Заявки: "+(l.num||"")+" "+(l.title||"").slice(0,40),cls:dlClass(l.deadline)}); }
+    if(l.auction){ const n=daysLeft(l.auction); if(n!==null&&n>=0&&n<=14) soon.push({date:l.auction,n,what:"Торги: "+(l.num||"")+" "+(l.title||"").slice(0,40),cls:dlClass(l.auction)}); }
+  });
+  soon.sort((a,b)=>a.date.localeCompare(b.date));
+  document.getElementById("upcoming").innerHTML = soon.length ? soon.map(s=>
+    `<div class="kv"><span class="${s.cls}">${fmtDate(s.date)} · через ${Math.max(0,s.n)} дн.</span><span>${esc(s.what)}</span></div>`).join("")
+    : `<p class="muted">Ближайших дедлайнов нет.</p>`;
+}
+
+function renderOverdue(){
+  const od = state.tasks.filter(t=>!t.done && t.date && t.date<todayStr()).sort((a,b)=>a.date.localeCompare(b.date));
+  document.getElementById("overdue").innerHTML = od.length ? od.map(t=>{
+    const l=t.lotId?lotById(t.lotId):null;
+    return `<div class="kv"><span class="deadline-soon">${fmtDate(t.date)}</span><span>${esc(t.text)}${l?` · лот ${esc(l.num||"")}`:""}</span></div>`;
+  }).join("") : `<p class="muted">Просроченных задач нет. 👍</p>`;
+}
+
+function renderSoldTable(){
+  const sold = state.lots.filter(l=>l.status==="Продано");
+  if(!sold.length){ document.getElementById("soldTable").innerHTML = `<p class="muted">Пока нет проданных лотов.</p>`; return; }
+  document.getElementById("soldTable").innerHTML = `<table><tr><th>Лот</th><th>Предмет</th><th>Вложено</th><th>Продано за</th><th>Прибыль</th></tr>`+
+    sold.map(l=>{ const p=profit(l)||0; return `<tr><td>${esc(l.num||"—")}</td><td>${esc(l.title||"—")}</td><td>${fmtMoney(invested(l))}</td><td>${fmtMoney(l.salePrice)}</td><td style="color:${p>=0?"var(--green)":"var(--red)"};font-weight:700">${fmtMoney(p)}</td></tr>`; }).join("")+`</table>`;
+}
+
+function filteredLots(){
+  let arr = state.lots.slice();
+  if(lotFilter.q){ const q=lotFilter.q.toLowerCase(); arr=arr.filter(l=>((l.num||"")+" "+(l.title||"")+" "+(l.org||"")+" "+(l.platform||"")).toLowerCase().includes(q)); }
+  if(lotFilter.status) arr=arr.filter(l=>l.status===lotFilter.status);
+  if(lotFilter.cat) arr=arr.filter(l=>l.cat===lotFilter.cat);
+  const w={"Присматриваюсь":0,"Задаток вносится":1,"Заявка подана":2,"Участвую":3,"Выигран":4,"В работе":5,"Продано":6,"Проигран":7,"Отменён":8};
+  if(lotFilter.sort==="deadline") arr.sort((a,b)=>(a.deadline||"9999").localeCompare(b.deadline||"9999"));
+  else if(lotFilter.sort==="price") arr.sort((a,b)=>(+b.price||0)-(+a.price||0));
+  else if(lotFilter.sort==="invest") arr.sort((a,b)=>invested(b)-invested(a));
+  else if(lotFilter.sort==="status") arr.sort((a,b)=>(w[a.status]||0)-(w[b.status]||0));
+  return arr;
+}
+
+function renderLots(){
+  const arr=filteredLots();
+  const box=document.getElementById("lotsView");
+  if(!arr.length){ box.innerHTML=`<div class="empty">Лотов нет. Нажмите «+ Новый лот», чтобы добавить первый.</div>`; return; }
+  box.innerHTML=`<div class="lot-grid">`+arr.map(l=>{
+    const nextTask = state.tasks.filter(t=>t.lotId===l.id && !t.done && t.date).sort((a,b)=>a.date.localeCompare(b.date))[0];
+    const p = profit(l);
+    return `<div class="lot-card">
+      <div class="lot-top">
+        <div><div class="lot-num">${esc(l.num||"без номера")}</div><div class="lot-title">${esc(l.title||"")}</div></div>
+        <span class="badge ${STATUS_CLS[l.status]||"b-cancel"}">${esc(l.status)}</span>
+      </div>
+      <div><span class="badge cat">${esc(l.cat||"")}</span> <span class="muted" style="font-size:12px">${esc(l.platform||"")}</span></div>
+      <div>
+        <div class="kv"><span class="k">Начальная цена</span><span>${fmtMoney(l.price)}</span></div>
+        <div class="kv"><span class="k">Моя ставка</span><span>${fmtMoney(l.bid)}</span></div>
+        <div class="kv"><span class="k">Заявки до</span><span class="${dlClass(l.deadline)}">${fmtDate(l.deadline)}${l.deadline?" · "+daysLeftLabel(l.deadline):""}</span></div>
+        <div class="kv"><span class="k">Торги</span><span class="${dlClass(l.auction)}">${fmtDate(l.auction)}</span></div>
+        <div class="kv"><span class="k">Организатор</span><span>${esc(l.org||"—")}</span></div>
+        <div class="kv"><span class="k">Вложено</span><span>${fmtMoney(invested(l))}</span></div>
+        ${p!==null?`<div class="kv"><span class="k">Прибыль</span><span style="color:${p>=0?"var(--green)":"var(--red)"};font-weight:700">${fmtMoney(p)}</span></div>`:""}
+        ${nextTask?`<div class="kv"><span class="k">След. задача</span><span class="${tDateCls(nextTask.date)}">${fmtDate(nextTask.date)} · ${esc(nextTask.text)}</span></div>`:""}
+      </div>
+      <div class="lot-actions">
+        <select onchange="setStatus('${l.id}', this.value)" style="font-size:12px;padding:5px">
+          ${STATUSES.map(s=>`<option ${s===l.status?"selected":""}>${esc(s)}</option>`).join("")}
+        </select>
+        <button class="ghost" onclick="openLotEditor('${l.id}')">Изменить</button>
+        ${l.url?`<a href="${esc(l.url)}" target="_blank" rel="noopener"><button class="ghost">Открыть лот ↗</button></a>`:""}
+        <button class="danger small" onclick="deleteLot('${l.id}')">Удалить</button>
+      </div>
+    </div>`;
+  }).join("")+`</div>`;
+}
+function daysLeftLabel(d){ const n=daysLeft(d); if(n<0) return "истекло"; if(n===0) return "сегодня"; return "через "+n+" дн."; }
+function tDateCls(d){ const n=daysLeft(d); return (n!==null&&n<0)?"deadline-soon":""; }
+
+/* ---------- статусы и удаление ---------- */
+function setStatus(id, status){ const l=lotById(id); if(!l) return; l.status=status; l.updated=todayStr(); save(); renderAll(); }
+
+function deleteLot(id){
+  if(!confirm("Удалить лот? Задачи по нему останутся без привязки.")) return;
+  state.lots = state.lots.filter(l=>l.id!==id);
+  save(); closeLotEditor(); renderAll();
+}
+
+/* ---------- редактор лота ---------- */
+let currentLotId = null;
+function fillStaticOptions(){
+  const cs=document.getElementById("eCat"); cs.innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join("");
+  const ss=document.getElementById("eStatus"); ss.innerHTML=STATUSES.map(s=>`<option>${esc(s)}</option>`).join("");
+  const fs=document.getElementById("fStatus"); fs.innerHTML=`<option value="">Все статусы</option>`+STATUSES.map(s=>`<option>${esc(s)}</option>`).join("");
+  const fc=document.getElementById("fCat"); fc.innerHTML=`<option value="">Все категории</option>`+CATS.map(c=>`<option>${esc(c)}</option>`).join("");
+}
+function openLotEditor(id){
+  currentLotId = id;
+  const l = id ? lotById(id) : null;
+  document.getElementById("dlgTitle").textContent = l ? ("Лот "+(l.num||"")) : "Новый лот";
+  document.getElementById("eId").value = id||"";
+  const set=(fid,v)=>{document.getElementById(fid).value = v==null?"":v;};
+  set("eNum", l&&l.num); set("ePlatform", l&&l.platform); set("eOrg", l&&l.org);
+  set("eCat", l&&l.cat? l.cat : CATS[0]); set("eTitle", l&&l.title);
+  set("ePrice", l&&l.price); set("eStep", l&&l.step); set("eDeposit", l&&l.deposit);
+  set("eBid", l&&l.bid); set("eDeadline", l&&l.deadline); set("eAuction", l&&l.auction);
+  set("eStatus", l&&l.status? l.status : STATUSES[0]); set("eSale", l&&l.salePrice);
+  set("eUrl", l&&l.url); set("eContact", l&&l.contact); set("eNotes", l&&l.notes);
+  document.getElementById("dlgDelete").classList.toggle("hidden", !id);
+  renderCostList(); renderLotTaskList();
+  document.getElementById("lotDialog").showModal();
+}
+function closeLotEditor(){ const d=document.getElementById("lotDialog"); if(d.open) d.close(); renderAll(); }
+function saveLot(){
+  const id=document.getElementById("eId").value;
+  const get=fid=>document.getElementById(fid).value.trim();
+  let l = id ? lotById(id) : null;
+  if(!l){ l={id:uid(), costs:[], created:todayStr()}; state.lots.push(l); }
+  l.num=get("eNum"); l.platform=get("ePlatform"); l.org=get("eOrg"); l.cat=get("eCat");
+  l.title=get("eTitle"); l.price=get("ePrice"); l.step=get("eStep"); l.deposit=get("eDeposit");
+  l.bid=get("eBid"); l.deadline=get("eDeadline"); l.auction=get("eAuction");
+  l.status=get("eStatus"); l.salePrice=get("eSale"); l.url=get("eUrl"); l.contact=get("eContact"); l.notes=get("eNotes");
+  l.updated=todayStr();
+  save(); closeLotEditor();
+}
+function deleteLotFromDialog(){ const id=document.getElementById("eId").value; if(id) deleteLot(id); }
+
+/* ---------- расходы ---------- */
+function renderCostList(){
+  const l = currentLotId ? lotById(currentLotId) : {costs:[]};
+  if(!l.costs) l.costs=[];
+  const sum = l.costs.reduce((s,c)=>s+(+c.amount||0),0);
+  document.getElementById("costList").innerHTML = l.costs.map((c,i)=>
+    `<div class="cost-row">
+      <input value="${esc(c.label||"")}" placeholder="Статья" onchange="editCost(${i},'label',this.value)">
+      <input value="${c.amount||""}" type="number" step="any" placeholder="₽" style="max-width:130px" onchange="editCost(${i},'amount',this.value)">
+      <input value="${c.date||""}" type="date" style="max-width:150px" onchange="editCost(${i},'date',this.value)">
+      <button class="danger small" onclick="delCost(${i})">✕</button>
+    </div>`).join("") || `<p class="muted" style="margin:4px 0;font-size:13px">Расходов пока нет.</p>`;
+  document.getElementById("investedSum").textContent = fmtMoney(sum);
+}
+function ensureCurrentLot(){ if(!currentLotId){ currentLotId=uid(); state.lots.push({id:currentLotId, status:STATUSES[0], costs:[], created:todayStr()}); } const l=lotById(currentLotId); if(!l.costs) l.costs=[]; return l; }
+function quickCost(label){ const l=ensureCurrentLot(); l.costs.push({label, amount:"", date:todayStr()}); renderCostList(); }
+function editCost(i, field, value){ const l=lotById(currentLotId); if(!l||!l.costs[i]) return; l.costs[i][field]=value; renderCostList(); }
+function delCost(i){ const l=lotById(currentLotId); if(!l) return; l.costs.splice(i,1); renderCostList(); }
+
+/* ---------- задачи по лоту ---------- */
+function renderLotTaskList(){
+  const tasks = state.tasks.filter(t=>t.lotId===currentLotId).sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999"));
+  document.getElementById("lotTaskList").innerHTML = tasks.length ? tasks.map(t=>
+    `<div class="task-row">
+      <input type="checkbox" ${t.done?"checked":""} onchange="toggleTask('${t.id}')">
+      <input value="${t.date||""}" type="date" style="max-width:150px" onchange="editTask('${t.id}','date',this.value)">
+      <input value="${esc(t.text||"")}" onchange="editTask('${t.id}','text',this.value)">
+      <button class="danger small" onclick="delTask('${t.id}')">✕</button>
+    </div>`).join("") : `<p class="muted" style="margin:4px 0;font-size:13px">Задач по лоту нет.</p>`;
+}
+function addLotTask(){
+  const date=document.getElementById("lotTaskDate").value;
+  const text=document.getElementById("lotTaskText").value.trim();
+  if(!text) return;
+  const l=ensureCurrentLot();
+  state.tasks.push({id:uid(), text, date, lotId:l.id, done:false});
+  document.getElementById("lotTaskText").value=""; document.getElementById("lotTaskDate").value="";
+  save(); renderLotTaskList();
+}
+
+/* ---------- вкладка задач ---------- */
+function renderTaskLotOptions(){
+  const sel=document.getElementById("tLot");
+  const cur=sel.value;
+  sel.innerHTML=`<option value="">— без привязки к лоту —</option>`+state.lots.map(l=>`<option value="${l.id}">${esc(l.num||"без номера")} · ${esc((l.title||"").slice(0,50))}</option>`).join("");
+  sel.value=cur;
+}
+function addTask(){
+  const text=document.getElementById("tText").value.trim();
+  const date=document.getElementById("tDate").value;
+  const lotId=document.getElementById("tLot").value;
+  if(!text) return;
+  state.tasks.push({id:uid(), text, date, lotId, done:false});
+  document.getElementById("tText").value=""; document.getElementById("tDate").value="";
+  save(); renderAll();
+}
+function renderTasksTab(){
+  const arr=state.tasks.slice().sort((a,b)=> (a.done-b.done) || (a.date||"9999").localeCompare(b.date||"9999"));
+  document.getElementById("tasksView").innerHTML = arr.length ? `<table><tr><th></th><th>Дата</th><th>Задача</th><th>Лот</th><th></th></tr>`+
+    arr.map(t=>{
+      const l=t.lotId?lotById(t.lotId):null;
+      const cls = !t.done && t.date && t.date<todayStr() ? "overdue" : "";
+      return `<tr class="${cls}">
+        <td><input type="checkbox" ${t.done?"checked":""} onchange="toggleTask('${t.id}')"></td>
+        <td class="${tDateCls(t.date)}" style="white-space:nowrap">${fmtDate(t.date)}</td>
+        <td>${esc(t.text)}</td>
+        <td class="muted">${l?esc(l.num||"—"):"—"}</td>
+        <td><button class="danger small" onclick="delTask('${t.id}')">✕</button></td>
+      </tr>`;
+    }).join("")+`</table>` : `<p class="muted">Задач нет.</p>`;
+}
+function toggleTask(id){ const t=state.tasks.find(x=>x.id===id); if(t){ t.done=!t.done; save(); renderAll(); const d=document.getElementById("lotDialog"); if(d.open) renderLotTaskList(); } }
+function editTask(id, field, value){ const t=state.tasks.find(x=>x.id===id); if(t){ t[field]=value; save(); renderAll(); } }
+function delTask(id){ state.tasks=state.tasks.filter(t=>t.id!==id); save(); renderAll(); const d=document.getElementById("lotDialog"); if(d.open) renderLotTaskList(); }
+
+/* ---------- контакты ---------- */
+function saveParty(){
+  const name=document.getElementById("pName").value.trim();
+  if(!name){ alert("Укажите имя или организацию"); return; }
+  const p={id: editingPartyId||uid(), name, type:document.getElementById("pType").value,
+    phone:document.getElementById("pPhone").value.trim(), email:document.getElementById("pEmail").value.trim(),
+    note:document.getElementById("pNote").value.trim()};
+  if(editingPartyId){ const i=state.counterparties.findIndex(x=>x.id===editingPartyId); state.counterparties[i]=p; }
+  else state.counterparties.push(p);
+  editingPartyId=null;
+  document.getElementById("pName").value="";document.getElementById("pPhone").value="";
+  document.getElementById("pEmail").value="";document.getElementById("pNote").value="";
+  document.getElementById("pSaveBtn").textContent="Добавить";
+  save(); renderParties();
+}
+function editParty(id){
+  const p=state.counterparties.find(x=>x.id===id); if(!p) return;
+  editingPartyId=id;
+  document.getElementById("pName").value=p.name||""; document.getElementById("pType").value=p.type||"Должник";
+  document.getElementById("pPhone").value=p.phone||""; document.getElementById("pEmail").value=p.email||"";
+  document.getElementById("pNote").value=p.note||"";
+  document.getElementById("pSaveBtn").textContent="Сохранить";
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+function deleteParty(id){ if(!confirm("Удалить контакт?")) return; state.counterparties=state.counterparties.filter(p=>p.id!==id); if(editingPartyId===id){editingPartyId=null; document.getElementById("pSaveBtn").textContent="Добавить";} save(); renderParties(); }
+function renderParties(){
+  document.getElementById("partiesView").innerHTML = state.counterparties.length ? `<table><tr><th>Имя / организация</th><th>Тип</th><th>Телефон</th><th>E-mail</th><th>Заметка</th><th></th></tr>`+
+    state.counterparties.map(p=>`<tr onclick="editParty('${p.id}')" style="cursor:pointer">
+      <td><b>${esc(p.name)}</b></td><td>${esc(p.type)}</td>
+      <td>${p.phone?`<a href="tel:${esc(p.phone)}">${esc(p.phone)}</a>`:"—"}</td>
+      <td>${p.email?`<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>`:"—"}</td>
+      <td class="muted">${esc(p.note||"")}</td>
+      <td><button class="danger small" onclick="event.stopPropagation();deleteParty('${p.id}')">✕</button></td>
+    </tr>`).join("")+`</table>` : `<p class="muted">Контактов нет.</p>`;
+}
+
+/* ---------- фильтры ---------- */
+function onFilter(){
+  lotFilter.q=document.getElementById("fQ").value;
+  lotFilter.status=document.getElementById("fStatus").value;
+  lotFilter.cat=document.getElementById("fCat").value;
+  lotFilter.sort=document.getElementById("fSort").value;
+  renderLots();
+}
+
+/* ---------- данные ---------- */
+function exportData(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="torgi_crm_backup_"+todayStr()+".json";
+  a.click(); URL.revokeObjectURL(a.href);
+}
+function importData(input){
+  const f=input.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{
+      const d=JSON.parse(r.result);
+      if(!d.lots) throw new Error("bad");
+      state={lots:d.lots||[],tasks:d.tasks||[],counterparties:d.counterparties||[]};
+      save(); renderAll(); alert("Данные загружены");
+    }catch(e){ alert("Не удалось прочитать файл: ожидается копия JSON этого приложения"); } };
+  r.readAsText(f); input.value="";
+}
+function loadDemo(){
+  if(state.lots.length && !confirm("Добавить примеры к существующим данным?")) return;
+  const d1={id:uid(),num:"2405/БК-0123",platform:"Сбербанк-АСТ",org:"ООО «Пример-Агро» (должник)",cat:"Спецтехника",
+    title:"Трактор МТЗ-1221, 2016 г.в., площадь 20 га не входит",price:850000,step:25000,deposit:85000,
+    deadline:daysAfter(6),auction:daysAfter(10),status:"Заявка подана",bid:"",salePrice:"",url:"",contact:"Организатор: +7 (900) 000-00-00",notes:"Уточнить VIN и пробег, смотреть лично.",
+    costs:[{label:"Задаток",amount:85000,date:daysAfter(-1)},{label:"Юруслуги",amount:5000,date:daysAfter(-2)}],created:todayStr(),updated:todayStr()};
+  const d2={id:uid(),num:"33/2026",platform:"torgi.gov.ru",org:"МУ «Управление имущества»",cat:"Недвижимость",
+    title:"Нежилое помещение 120 м², 1 этаж",price:1200000,step:60000,deposit:120000,
+    deadline:daysAfter(3),auction:daysAfter(8),status:"Присматриваюсь",bid:"",salePrice:"",url:"",contact:"",notes:"Проверить обременения в ЕГРН.",costs:[],created:todayStr(),updated:todayStr()};
+  const d3={id:uid(),num:"77/БК-0511",platform:"Аукцион.Центр",org:"ИП Иванов (должник)",cat:"Оборудование",
+    title:"Линия розлива, 2007 г.",price:180000,step:9000,deposit:18000,
+    deadline:daysAfter(-5),auction:daysAfter(-2),status:"Продано",bid:120000,salePrice:260000,url:"",contact:"Покупатель — николаевский рынок",notes:"Продано частнику, самовывоз.",costs:[{label:"Задаток",amount:18000,date:daysAfter(-30)},{label:"Покупка",amount:120000,date:daysAfter(-15)},{label:"Доставка",amount:9000,date:daysAfter(-10)}],created:daysAfter(-40),updated:todayStr()};
+  state.lots.push(d1,d2,d3);
+  state.tasks.push({id:uid(),text:"Оплатить задаток по лоту 2405/БК-0123",date:daysAfter(2),lotId:d1.id,done:false},
+                   {id:uid(),text:"Заказать выписку ЕГРН по лоту 33/2026",date:daysAfter(-1),lotId:d2.id,done:false},
+                   {id:uid(),text:"Передать документы покупателю линии",date:daysAfter(4),lotId:d3.id,done:false});
+  state.counterparties.push({id:uid(),name:"Аукцион.Центр (поддержка)",type:"Организатор торгов",phone:"+7 (495) 000-00-00",email:"info@example.com",note:"Документы по торгам"},
+                             {id:uid(),name:"Покупатель В.П.",type:"Покупатель",phone:"+7 (960) 000-00-00",email:"",note:"Заберёт оборудование на выходных"});
+  save(); renderAll(); showTab("lots");
+}
+function daysAfter(n){ const d=new Date(); d.setDate(d.getDate()+n); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function wipeAll(){
+  if(!confirm("Удалить ВСЕ данные без возможности восстановления?")) return;
+  if(!confirm("Точно? Лучше сначала скачать резервную копию.")) return;
+  state={lots:[],tasks:[],counterparties:[]}; save(); renderAll();
+}
+
+/* ---------- старт ---------- */
+load();
+fillStaticOptions();
+renderAll();
+</script>
+</body>
+</html>
